@@ -1,26 +1,40 @@
 # Post-Quantum Inspired Secure Communication Simulator in C++
 
-This project is an undergraduate cryptography and electrical engineering simulation written in C++17. It combines a toy Learning With Errors-style public key encryption scheme with a digital communication channel model.
+I built this project to connect three things I have been trying to bring together: linear algebra, cryptography, and electrical engineering.
 
-The cryptography layer uses modular matrix-vector arithmetic over a finite ring. The electrical engineering layer serializes the ciphertext, modulates it using QPSK, transmits it through an additive white Gaussian noise channel, demodulates it, reconstructs the ciphertext, and attempts decryption.
+At the center of the project is a small toy version of Learning With Errors-style encryption. The encryption part is based on modular matrix-vector arithmetic, and the communication part treats the encrypted ciphertext like something that actually has to move through a noisy channel.
 
-The experiment measures how signal-to-noise ratio affects:
+The goal is not to build real production cryptography. The goal is to understand what happens when encrypted data is not just stored somewhere perfectly, but has to survive transmission through a signal system.
 
-- bit error rate
-- ciphertext corruption
-- decryption failure probability
+In this simulation, ciphertext is encrypted, converted into bits, modulated using QPSK, passed through an additive white Gaussian noise channel, demodulated, reconstructed, and then decrypted.
 
-> **Important:** This is not a production cryptography library. It does not implement real ML-KEM, Kyber, or any standardized cryptographic algorithm. It is an educational simulator meant to connect linear algebra, post-quantum cryptography, and signal processing.
+The experiment looks at how signal-to-noise ratio affects:
 
-## Core Research Question
+* bit error rate
+* ciphertext corruption
+* decryption failure probability
 
-How does physical channel noise affect the reliability of encrypted ciphertext transmission?
+> **Note:** This is an educational project. It does not implement real ML-KEM, Kyber, or any standardized post-quantum cryptographic scheme. It is a toy simulator meant to connect the math behind lattice-style cryptography with signal processing ideas from electrical engineering.
 
-## Why This Project Matters
+## Core Question
 
-Modern post-quantum cryptography often relies on hard lattice problems. NIST's FIPS 203 standard specifies ML-KEM, whose security is related to the computational difficulty of the Module Learning With Errors problem. This project uses a simplified toy LWE-style construction to demonstrate the underlying linear algebra idea at an undergraduate level.
+If encrypted data is transmitted through a noisy channel, how much noise can it take before decryption starts failing?
 
-Instead of stopping at encryption, this project adds an electrical engineering layer: ciphertext is treated as data that must survive transmission through a noisy communication channel.
+## Motivation
+
+A lot of cryptography projects stop at encryption and decryption. I wanted to go one step further and ask what happens after encryption, when the ciphertext has to be transmitted physically through a communication system.
+
+Post-quantum cryptography is especially interesting to me because it takes linear algebra very seriously. Problems like Learning With Errors are built around the idea that certain noisy linear systems are computationally hard to reverse.
+
+This project uses a simplified version of that idea. It is not trying to be secure, but it does show the structure:
+
+```text
+b = A s + e mod q
+```
+
+That equation is what made the project interesting to me. It looks like linear algebra, but it also becomes cryptography once the noise term makes the system hard to cleanly invert.
+
+Then I added the electrical engineering layer. Instead of treating ciphertext like abstract data, I send it through a simulated channel and measure how transmission noise affects the final decrypted result.
 
 ## Mathematical Model
 
@@ -32,13 +46,13 @@ b = A s + e mod q
 
 where:
 
-- `A` is a public random matrix
-- `s` is the secret vector
-- `e` is a small error vector
-- `q` is the modulus
-- `b` is the public noisy linear measurement
+* `A` is a public random matrix
+* `s` is the secret vector
+* `e` is a small error vector
+* `q` is the modulus
+* `b` is the public noisy linear measurement
 
-Encryption produces a ciphertext represented as an integer vector modulo `q`. The ciphertext is serialized into bits and transmitted through a simulated communication channel.
+Encryption produces a ciphertext over integers modulo `q`. That ciphertext is then serialized into bits so it can be transmitted through the communication layer.
 
 ## Engineering Pipeline
 
@@ -102,8 +116,8 @@ lwe-wireless-crypto-cpp/
 
 ### Requirements
 
-- C++17 compiler
-- CMake 3.16 or newer
+* C++17 compiler
+* CMake 3.16 or newer
 
 ### Build
 
@@ -128,11 +142,15 @@ Or from the build folder:
 ./lwe_wireless_crypto ../results/snr_results.csv
 ```
 
-The program prints a CSV table and also writes results to `results/snr_results.csv`.
+The program prints the results as a CSV table and also writes them to:
+
+```text
+results/snr_results.csv
+```
 
 ## Example Output
 
-Your exact numbers will vary because the experiment uses random key generation and random channel noise.
+The exact numbers will change each time because the key generation and channel noise are random.
 
 ```text
 snr_db,bit_error_rate,decryption_failure_rate
@@ -151,7 +169,7 @@ snr_db,bit_error_rate,decryption_failure_rate
 
 ## Plot Results
 
-After generating `results/snr_results.csv`, run:
+After generating the CSV file, run:
 
 ```bash
 python scripts/plot_results.py
@@ -164,55 +182,59 @@ results/ber_vs_snr.png
 results/decryption_failure_vs_snr.png
 ```
 
-## What This Demonstrates
+## What This Project Shows
 
-This project connects:
+This project brings together:
 
-- linear algebra
-- modular arithmetic
-- toy lattice-based cryptography
-- C++ systems programming
-- QPSK digital modulation
-- AWGN channel modeling
-- SNR sweep experiments
-- bit error rate analysis
-- decryption failure analysis
+* modular arithmetic
+* matrix-vector multiplication
+* toy lattice-based cryptography
+* C++ systems programming
+* QPSK digital modulation
+* AWGN channel modeling
+* signal-to-noise ratio experiments
+* bit error rate analysis
+* decryption failure analysis
+
+The part I found most interesting is that the same ciphertext can be mathematically valid at the cryptography level, but still fail because the signal layer corrupts the transmitted bits.
+
+That makes the project feel less like “just encryption” and more like a secure communication system.
 
 ## Limitations
 
-This project is intentionally educational. It does not provide real cryptographic security.
+This project is intentionally simplified.
 
-Major limitations:
+It does not provide real cryptographic security, and it should not be used as a real encryption library.
 
-- toy parameters are small
-- noise distribution is simplified
-- only one-bit messages are demonstrated
-- no real key encapsulation mechanism is implemented
-- no side-channel protection
-- no constant-time cryptographic implementation
-- no standardized post-quantum algorithm
+Main limitations:
+
+* parameters are small
+* the noise distribution is simplified
+* the message is currently one bit
+* there is no real key encapsulation mechanism
+* there is no constant-time implementation
+* there is no side-channel protection
+* it does not implement a standardized post-quantum algorithm
 
 ## Future Improvements
 
-Possible extensions:
+Some directions I would like to add next:
 
-- add forward error correction
-- compare BPSK, QPSK, and 16-QAM
-- add Rayleigh fading channel
-- increase LWE dimensions
-- add multiple-bit message encoding
-- benchmark runtime as parameters grow
-- add Python notebooks for deeper visualization
-- port the core simulator to embedded hardware
+* forward error correction
+* BPSK, QPSK, and 16-QAM comparison
+* Rayleigh fading channel model
+* larger LWE dimensions
+* multi-bit message encoding
+* runtime benchmarking as parameters grow
+* Python notebooks for visualization
+* possible embedded or hardware-oriented version
 
 ## Resume Bullet
 
-Developed a C++ secure communication simulator combining toy Learning With Errors-style cryptography with QPSK/AWGN channel modeling, implementing modular matrix-vector operations, ciphertext serialization, and SNR sweep experiments to analyze bit error rate and decryption failure probability.
+Built a C++ secure communication simulator that combines toy Learning With Errors-style cryptography with QPSK/AWGN channel modeling. Implemented modular matrix-vector operations, ciphertext serialization, and SNR sweep experiments to study bit error rate and decryption failure probability.
 
 ## References
 
-- NIST FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard  
-  https://csrc.nist.gov/pubs/fips/203/final
-
-- CMake target_include_directories documentation  
-  https://cmake.org/cmake/help/latest/command/target_include_directories.html
+* NIST FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard
+* Learning With Errors and lattice-based cryptography background
+* Digital communication concepts: QPSK modulation, AWGN channels, and bit error rate analysis
